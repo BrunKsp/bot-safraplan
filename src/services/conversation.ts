@@ -6,7 +6,7 @@ import * as history from './history';
 import * as storage from './storage';
 import * as numerosNaoCadastrados from './numerosNaoCadastrados';
 import { PDFParse } from 'pdf-parse';
-import { extrairIntencao, classificarImagem, CamposExtraidos, FormaPagamento } from './ai';
+import { extrairIntencao, classificarImagem, interpretarCorrecaoComIA, CamposExtraidos, FormaPagamento } from './ai';
 import { tratarIntencao } from '../intents/handlers';
 import { consultarWhatsapp, gerarLinkRenovacaoPix } from './backendClient';
 import { verificarPlano, avisoVencimentoProximo } from './planGuard';
@@ -315,9 +315,24 @@ export async function handleMessage({ celular, texto }: { celular: string; texto
           await history.salvarMensagem(celular, 'assistant', dica);
           return dica;
         } else if (correcoes.length === 0) {
-          const dica = 'Não entendi a correção. Responda *sim* pra confirmar assim mesmo, ou me diga o campo e o valor certo (ex: "categoria: combustível"). Pode mandar mais de um por linha.';
-          await history.salvarMensagem(celular, 'assistant', dica);
-          return dica;
+          // Parser simples não reconheceu — tenta via IA passando o contexto do que estava pendente.
+          const camposAtuais = camposAnteriores as unknown as CamposExtraidos;
+          const resumo = Object.entries(camposAtuais)
+            .filter(([k, v]) => v !== undefined && v !== null && !['intent', 'confirmado', 'anexoUrl'].includes(k))
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(', ');
+          const correcaoIA = await interpretarCorrecaoComIA(resumo, texto).catch(() => null);
+
+          if (correcaoIA) {
+            const valorFinal = (CAMPOS_NUMERICOS as string[]).includes(correcaoIA.campo)
+              ? Number(String(correcaoIA.valor).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, ''))
+              : correcaoIA.valor;
+            campos = { ...camposAtuais, [correcaoIA.campo]: valorFinal, confirmado: false };
+          } else {
+            const dica = `Não entendi a correção. Você quer mudar algum campo? Me diga assim: "categoria: veterinária" ou "valor: 500". Pode mandar mais de um por linha.`;
+            await history.salvarMensagem(celular, 'assistant', dica);
+            return dica;
+          }
         } else {
           // Mantém em modo "não confirmado" — o handler vai reprocessar com os campos corrigidos
           // e mostrar o resumo atualizado de novo, em vez de já gravar no backend.

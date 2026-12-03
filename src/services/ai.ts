@@ -594,6 +594,51 @@ export async function extrairIntencao(historico: MensagemHistorico[], mensagem: 
   return extrairComOpenAI(historico, mensagem);
 }
 
+// ─── Interpretação de correção com contexto ─────────────────────────────────────────────────────
+
+// Chamada quando o usuário responde algo ambíguo na etapa de confirmação (ex: "Veterinária",
+// "categoria saúde") e o parser simples de "campo: valor" não reconheceu nenhuma correção.
+// Passa o resumo do que estava pendente para a IA conseguir inferir o que o usuário quis corrigir.
+export interface CorrecaoExtraida {
+  campo: string;
+  valor: string | number;
+}
+
+export async function interpretarCorrecaoComIA(
+  resumoPendente: string,
+  respostaUsuario: string,
+): Promise<CorrecaoExtraida | null> {
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+  const systemPrompt = `Você é o SafraBot. O produtor rural está na etapa de confirmação de um lançamento financeiro e enviou uma mensagem que parece ser uma correção, mas sem o formato "campo: valor".
+
+Resumo do lançamento pendente de confirmação:
+${resumoPendente}
+
+Sua tarefa: inferir qual campo o produtor quer corrigir e qual é o novo valor.
+Campos possíveis: categoria, descricao, valor, data, dataVencimento, fazenda, formaPagamento, fornecedor, comprador.
+Responda APENAS com um JSON no formato: {"campo": "nome_do_campo", "valor": "novo_valor"}
+Se não conseguir inferir com segurança, responda: {"campo": null, "valor": null}`;
+
+  try {
+    const response = await client.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: respostaUsuario },
+      ],
+      response_format: { type: 'json_object' },
+      max_tokens: 60,
+    });
+
+    const json = JSON.parse(response.choices[0].message.content ?? '{}');
+    if (!json.campo || !json.valor) return null;
+    return { campo: json.campo, valor: json.valor };
+  } catch {
+    return null;
+  }
+}
+
 // ─── Classificação de imagem (foto de nota fiscal, recibo, cupom, comprovante PIX etc.) ───────
 
 function buildImageSystemPrompt(hoje: string): string {

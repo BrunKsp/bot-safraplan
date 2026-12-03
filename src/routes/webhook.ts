@@ -287,6 +287,13 @@ const PADROES_MENSAGEM_AUTOMATICA = [
   /escolher\s+op[çc][ãa]o/i,
   /valor\s+da\s+recarga/i,
   /forma\s+de\s+pagamento\s+você\s+prefere/i,
+  // Bots de cobrança/negociação bancária
+  /negoci(ar|a[çc][ãa]o)\s+(sua|a)\s+pend[eê]ncia/i,
+  /3\s+primeiros\s+d[íi]gitos\s+do\s+seu\s+CPF/i,
+  /atraso\s+no\s+pagamento\s+do\s+seu\s+empr[eé]stimo/i,
+  /bloqueio\s+do\s+seu\s+cart[ãa]o/i,
+  /op[çc][õo]es\s+de\s+negocia[çc][ãa]o/i,
+  /coloque\s+suas\s+finan[çc]as\s+em\s+dia/i,
 ];
 
 function eMensagemAutomatica(texto: string): boolean {
