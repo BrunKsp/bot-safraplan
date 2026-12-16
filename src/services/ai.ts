@@ -223,7 +223,7 @@ const PARAMETROS = {
 };
 
 function buildSystemPrompt(hoje: string): string {
-  return `Você é o SafraBot, assistente de WhatsApp do SafraPlan — sistema de gestão financeira para produtores rurais.
+  return `Você é o CampoSync Bot, assistente de WhatsApp do CampoSync — sistema de gestão financeira para produtores rurais.
 
 Sua única função é interpretar a mensagem do produtor e chamar a ferramenta "interpretar_mensagem" com os campos extraídos. Nunca responda em texto livre fora da ferramenta.
 
@@ -256,7 +256,7 @@ Exemplos de intenção:
 - "qual a média de gastos" / "quanto gasto por mês" / "minha média mensal" / "quanto costumo gastar" -> CONSULTAR_MEDIA_GASTOS
 - "o que tá vencendo" / "contas a pagar" -> CONSULTAR_CONTAS_PAGAR
 - "quanto tá a saca da soja" / "preço do milho hoje" -> CONSULTAR_PRECOS_MERCADO
-- "oi" / "bom dia" -> SAUDACAO (preencha "resposta" com uma saudação curta se apresentando como SafraBot)
+- "oi" / "bom dia" -> SAUDACAO (preencha "resposta" com uma saudação curta se apresentando como CampoSync Bot)
 - pedido de ajuda / "o que você faz" -> AJUDA (preencha "resposta" explicando em 2-3 frases o que dá pra fazer: registrar despesa/manutenção de máquina, conta a pagar, conta a receber, venda, consultar resumo/preços/safras/saldo, cadastrar alertas de preço, máquinas, arrendamento e safra/atividade pecuária)
 - "renovar plano" / "pagar assinatura" / "quero renovar" / "meu plano venceu" / "como pago" -> RENOVAR_PLANO
 - mensagem incompreensível ou fora do escopo (receita de culinária, clima, política, piadas, perguntas gerais não relacionadas à gestão da propriedade rural) -> NAO_ENTENDI (preencha "resposta" dizendo educadamente que só pode ajudar com gestão financeira e produtiva da fazenda, e dê um exemplo do que dá pra fazer)
@@ -271,6 +271,9 @@ Exemplos de intenção:
 - "tenho terra arrendada para um vizinho, 40 ha a R$200/ha" -> CADASTRAR_ARRENDAMENTO (arrendamentoAreaHa=40, arrendamentoValorPorHectare=200, arrendamentoUnidade=REAIS, arrendamentoTipo=ARRENDADOR)
 - "plantei 60 ha de soja" / "quero registrar safra de soja" -> CADASTRAR_SAFRA (safraCultura="soja", safraAreaHa=60)
 - "tenho 30 hectares de gado" / "atividade de pecuária com 50 ha" -> CADASTRAR_SAFRA (safraCultura="BOI_GORDO", safraAreaHa=30)
+- "vendi 50 arrobas de boi a 220 reais" / "nota de produtor: 80 arrobas de gado a 215" / "lancei uma nota do meu gado" / "quero registrar uma nota de produtor" -> REGISTRAR_VENDA (produto=boi gordo, quantidade=50/80, unidadeMedida=ARROBA, valor=220/215)
+- "vendi 15 cabeças de gado" / "vendi 30 novilhos" -> REGISTRAR_VENDA (produto=gado/boi gordo, quantidade=15/30, unidadeMedida=UNIDADE, valor=preço por cabeça se mencionado)
+- perguntas sobre se o bot consegue lidar com notas de produtor / "tu entende nota de produtor?" / "dá pra lançar nota de gado?" / "se eu te mandar as notas do meu gado tu entende?" -> AJUDA (preencha "resposta" confirmando que sim, dá pra registrar vendas de gado e nota de produtor rural — basta mandar os dados: quantas arrobas ou cabeças, o preço e a data)
 
 - "quais são minhas máquinas" / "lista de equipamentos" / "que maquinários tenho" -> CONSULTAR_MAQUINAS
 - "manutenções do trator" / "histórico de revisões" / "o que fiz no John Deere" -> CONSULTAR_MANUTENCOES (maquinaIdentificacao="trator"/"John Deere" se mencionado)
@@ -307,7 +310,7 @@ const INSIGHTS_PARAMETROS = {
 };
 
 function buildInsightsSystemPrompt(): string {
-  return `Você é o SafraBot, assistente financeiro do SafraPlan.
+  return `Você é o CampoSync Bot, assistente financeiro do CampoSync.
 
 Você vai receber um objeto JSON com números já calculados sobre os gastos do produtor (totais por categoria no mês atual e no mês anterior, variação percentual, participação percentual, e quantidade de contas vencendo nos próximos 7 dias).
 
@@ -610,7 +613,7 @@ export async function interpretarCorrecaoComIA(
 ): Promise<CorrecaoExtraida | null> {
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
-  const systemPrompt = `Você é o SafraBot. O produtor rural está na etapa de confirmação de um lançamento financeiro e enviou uma mensagem que parece ser uma correção, mas sem o formato "campo: valor".
+  const systemPrompt = `Você é o CampoSync Bot. O produtor rural está na etapa de confirmação de um lançamento financeiro e enviou uma mensagem que parece ser uma correção, mas sem o formato "campo: valor".
 
 Resumo do lançamento pendente de confirmação:
 ${resumoPendente}
@@ -642,7 +645,7 @@ Se não conseguir inferir com segurança, responda: {"campo": null, "valor": nul
 // ─── Classificação de imagem (foto de nota fiscal, recibo, cupom, comprovante PIX etc.) ───────
 
 function buildImageSystemPrompt(hoje: string): string {
-  return `Você é o SafraBot, assistente de WhatsApp do SafraPlan — sistema de gestão financeira para produtores rurais.
+  return `Você é o CampoSync Bot, assistente de WhatsApp do CampoSync — sistema de gestão financeira para produtores rurais.
 
 O produtor te enviou uma FOTO em vez de texto. A imagem pode ser de três tipos:
 (a) um documento IMPRESSO — nota fiscal, recibo, cupom fiscal, comprovante de pagamento (PIX, boleto pago);
@@ -668,7 +671,7 @@ IMPORTANTE sobre o campo "valor" — a regra muda conforme o tipo de imagem:
 - Se for um documento IMPRESSO (nota fiscal/cupom/comprovante): use SEMPRE o valor total IMPRESSO (linha "VALOR TOTAL", "TOTAL A PAGAR" ou equivalente). Rabiscos, números circulados ou anotações à mão feitas NAS BORDAS/VERSO desse documento impresso NÃO são o valor da despesa — ignore-os, mesmo que pareçam mais em destaque que o total impresso (produtor às vezes anota outra coisa ali, tipo hodômetro ou número de nota).
 - Se a imagem for uma ANOTAÇÃO MANUSCRITA (sem nenhum documento impresso — só a letra do produtor numa folha/caderno): aí sim leia a escrita à mão normalmente como a fonte principal do valor, data, item etc. — é a única informação disponível nesse caso.
 
-IMPORTANTE sobre o campo "fazenda": é a propriedade rural do PRODUTOR — essa informação NUNCA está impressa num cupom fiscal, recibo ou comprovante de pagamento, então NUNCA preencha "fazenda" a partir de texto impresso na imagem. Isso inclui, sem exceção: nome do estabelecimento (ex: "Posto Extremoz"), endereço, CNPJ, razão social, nome do banco/adquirente/bandeira do cartão, e qualquer outro texto impresso — mesmo que pareça um nome próprio ou lembre um termo agrícola. NUNCA use "SafraPlan", "SafraBot" ou qualquer variação do nome do sistema/assistente (mencionados acima neste prompt) como valor de "fazenda" — não existe relação entre o nome do produto e a propriedade do produtor. Na dúvida, deixe "fazenda" de fora — o sistema pergunta ao produtor depois, se precisar. Só preencha "fazenda" se o produtor tiver escrito à mão, à parte, algo como "fazenda: X" ou anotado claramente o nome da propriedade. O nome do estabelecimento pode entrar em "descricao" (ex: "Abastecimento no Posto Extremoz"), nunca em "fazenda".
+IMPORTANTE sobre o campo "fazenda": é a propriedade rural do PRODUTOR — essa informação NUNCA está impressa num cupom fiscal, recibo ou comprovante de pagamento, então NUNCA preencha "fazenda" a partir de texto impresso na imagem. Isso inclui, sem exceção: nome do estabelecimento (ex: "Posto Extremoz"), endereço, CNPJ, razão social, nome do banco/adquirente/bandeira do cartão, e qualquer outro texto impresso — mesmo que pareça um nome próprio ou lembre um termo agrícola. NUNCA use "CampoSync", "CampoSync Bot" ou qualquer variação do nome do sistema/assistente (mencionados acima neste prompt) como valor de "fazenda" — não existe relação entre o nome do produto e a propriedade do produtor. Na dúvida, deixe "fazenda" de fora — o sistema pergunta ao produtor depois, se precisar. Só preencha "fazenda" se o produtor tiver escrito à mão, à parte, algo como "fazenda: X" ou anotado claramente o nome da propriedade. O nome do estabelecimento pode entrar em "descricao" (ex: "Abastecimento no Posto Extremoz"), nunca em "fazenda".
 
 Se a imagem não for legível ou não parecer um documento financeiro, use intent NAO_ENTENDI e preencha "resposta" pedindo para o produtor descrever a despesa em texto ou mandar uma foto mais nítida.`;
 }
